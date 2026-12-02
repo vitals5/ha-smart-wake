@@ -1992,6 +1992,10 @@ class SmartWakePanel extends HTMLElement {
         if (Array.isArray(val)) return val;
         return val.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
       };
+      const toInt = (val, fallback) => {
+        const n = parseInt(val, 10);
+        return Number.isNaN(n) ? fallback : n;
+      };
 
       const payloadConfig = {
         name: this._editConfig.name,
@@ -2032,7 +2036,7 @@ class SmartWakePanel extends HTMLElement {
         main_audio_fade_duration: parseInt(this._editConfig.main_audio_fade_duration, 10) || 30,
         main_audio_target_volume: (parseInt(this._editConfig.main_audio_target_volume, 10) || 50) / 100,
         main_tts_enabled: Boolean(this._editConfig.main_tts_enabled),
-        main_tts_delay: parseInt(this._editConfig.main_tts_delay, 10) ?? 15,
+        main_tts_delay: toInt(this._editConfig.main_tts_delay, 15),
         main_tts_volume: (parseInt(this._editConfig.main_tts_volume, 10) || 60) / 100,
         main_tts_message: this._editConfig.main_tts_message || "",
         main_tts_engine: this._editConfig.main_tts_engine || null,
@@ -2041,7 +2045,7 @@ class SmartWakePanel extends HTMLElement {
         escalation_enabled: Boolean(this._editConfig.escalation_enabled),
         escalation_delay: parseInt(this._editConfig.escalation_delay, 10) || 10,
         escalation_volume: (parseInt(this._editConfig.escalation_volume, 10) || 90) / 100,
-        escalation_volume_fade_duration: parseInt(this._editConfig.escalation_volume_fade_duration, 10) ?? 30,
+        escalation_volume_fade_duration: toInt(this._editConfig.escalation_volume_fade_duration, 30),
         escalation_light_entities: toList(this._editConfig.escalation_light_entities),
         escalation_light_brightness: parseInt(this._editConfig.escalation_light_brightness, 10) || 100,
         escalation_light_cold_white: Boolean(this._editConfig.escalation_light_cold_white),

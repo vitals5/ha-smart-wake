@@ -179,6 +179,8 @@ from .const import (
     DEFAULT_MAIN_TTS_DELAY,
     DEFAULT_MAIN_TTS_ENABLED,
     DEFAULT_MAIN_TTS_MESSAGE,
+    DEFAULT_MAIN_TTS_MESSAGE_DE,
+    DEFAULT_MAIN_TTS_MESSAGE_EN,
     DEFAULT_MAIN_TTS_VOLUME,
     DEFAULT_MAX_SNOOZE_COUNT,
     DEFAULT_NAME,
@@ -214,6 +216,34 @@ def is_de_lang(hass: Any) -> bool:
     """Return True if Home Assistant language is German."""
     lang = getattr(getattr(hass, "config", None), "language", "en") if hass else "en"
     return bool(str(lang).lower().startswith("de"))
+
+
+def _opt_int(options: dict[str, Any], key: str, default: int) -> int:
+    """Read an integer option safely, preserving 0 and falling back on None/empty."""
+    val = options.get(key)
+    if val is None or val == "":
+        return int(default)
+    try:
+        return int(val)
+    except (ValueError, TypeError):
+        return int(default)
+
+
+def _opt_float(options: dict[str, Any], key: str, default: float) -> float:
+    """Read a float option safely, preserving 0.0 and falling back on None/empty."""
+    val = options.get(key)
+    if val is None or val == "":
+        return float(default)
+    try:
+        return float(val)
+    except (ValueError, TypeError):
+        return float(default)
+
+
+def _opt_bool(options: dict[str, Any], key: str, default: bool) -> bool:
+    """Read a boolean option safely, falling back on None."""
+    val = options.get(key)
+    return bool(default if val is None else val)
 
 
 def get_weekday_options(is_de: bool) -> list[dict[str, str]]:
@@ -374,10 +404,10 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(
-                    CONF_TIME, default=self._options.get(CONF_TIME, DEFAULT_TIME)
+                    CONF_TIME, default=self._options.get(CONF_TIME) or DEFAULT_TIME
                 ): str,
                 vol.Required(
-                    CONF_DAYS, default=self._options.get(CONF_DAYS, DEFAULT_DAYS)
+                    CONF_DAYS, default=self._options.get(CONF_DAYS) or DEFAULT_DAYS
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=get_weekday_options(is_de),
@@ -393,9 +423,8 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_ALARM_SOURCE_MODE,
-                    default=self._options.get(
-                        CONF_ALARM_SOURCE_MODE, DEFAULT_ALARM_SOURCE_MODE
-                    ),
+                    default=self._options.get(CONF_ALARM_SOURCE_MODE)
+                    or DEFAULT_ALARM_SOURCE_MODE,
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=get_alarm_source_mode_options(is_de),
@@ -410,7 +439,7 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_WORKDAY_ONLY,
-                    default=self._options.get(CONF_WORKDAY_ONLY, DEFAULT_WORKDAY_ONLY),
+                    default=_opt_bool(self._options, CONF_WORKDAY_ONLY, DEFAULT_WORKDAY_ONLY),
                 ): bool,
                 vol.Optional(
                     CONF_CALENDAR_ENTITY,
@@ -420,9 +449,8 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_CALENDAR_BEHAVIOR,
-                    default=self._options.get(
-                        CONF_CALENDAR_BEHAVIOR, CALENDAR_BEHAVIOR_NONE
-                    ),
+                    default=self._options.get(CONF_CALENDAR_BEHAVIOR)
+                    or CALENDAR_BEHAVIOR_NONE,
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=get_calendar_behavior_options(is_de),
@@ -447,14 +475,14 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
             {
                 vol.Optional(
                     CONF_PERSON_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_PERSON_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_PERSON_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="person", multiple=True)
                 ) if EntitySelector else list,
                 vol.Required(
                     CONF_PERSON_HOME_REQUIRED,
-                    default=self._options.get(
-                        CONF_PERSON_HOME_REQUIRED, DEFAULT_PERSON_HOME_REQUIRED
+                    default=_opt_bool(
+                        self._options, CONF_PERSON_HOME_REQUIRED, DEFAULT_PERSON_HOME_REQUIRED
                     ),
                 ): bool,
                 vol.Optional(
@@ -465,18 +493,14 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_WEATHER_TEMP_THRESHOLD,
-                    default=float(
-                        self._options.get(
-                            CONF_WEATHER_TEMP_THRESHOLD, DEFAULT_WEATHER_TEMP_THRESHOLD
-                        )
+                    default=_opt_float(
+                        self._options, CONF_WEATHER_TEMP_THRESHOLD, DEFAULT_WEATHER_TEMP_THRESHOLD
                     ),
                 ): vol.Coerce(float),
                 vol.Required(
                     CONF_WEATHER_TEMP_OFFSET,
-                    default=int(
-                        self._options.get(
-                            CONF_WEATHER_TEMP_OFFSET, DEFAULT_WEATHER_TEMP_OFFSET
-                        )
+                    default=_opt_int(
+                        self._options, CONF_WEATHER_TEMP_OFFSET, DEFAULT_WEATHER_TEMP_OFFSET
                     ),
                 ): vol.Coerce(int),
                 vol.Optional(
@@ -487,10 +511,8 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_WEATHER_RAIN_OFFSET,
-                    default=int(
-                        self._options.get(
-                            CONF_WEATHER_RAIN_OFFSET, DEFAULT_WEATHER_RAIN_OFFSET
-                        )
+                    default=_opt_int(
+                        self._options, CONF_WEATHER_RAIN_OFFSET, DEFAULT_WEATHER_RAIN_OFFSET
                     ),
                 ): vol.Coerce(int),
                 vol.Optional(
@@ -501,10 +523,8 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_SLEEP_STAGE_WINDOW,
-                    default=int(
-                        self._options.get(
-                            CONF_SLEEP_STAGE_WINDOW, DEFAULT_SLEEP_STAGE_WINDOW
-                        )
+                    default=_opt_int(
+                        self._options, CONF_SLEEP_STAGE_WINDOW, DEFAULT_SLEEP_STAGE_WINDOW
                     ),
                 ): vol.Coerce(int),
             }
@@ -525,55 +545,50 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
             {
                 vol.Required(
                     CONF_PRE_ALARM_ENABLED,
-                    default=self._options.get(
-                        CONF_PRE_ALARM_ENABLED, DEFAULT_PRE_ALARM_ENABLED
+                    default=_opt_bool(
+                        self._options, CONF_PRE_ALARM_ENABLED, DEFAULT_PRE_ALARM_ENABLED
                     ),
                 ): bool,
                 vol.Required(
                     CONF_PRE_ALARM_DURATION,
-                    default=int(
-                        self._options.get(
-                            CONF_PRE_ALARM_DURATION, DEFAULT_PRE_ALARM_DURATION
-                        )
+                    default=_opt_int(
+                        self._options, CONF_PRE_ALARM_DURATION, DEFAULT_PRE_ALARM_DURATION
                     ),
                 ): vol.Coerce(int),
                 vol.Optional(
                     CONF_PRE_ALARM_LIGHT_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_PRE_ALARM_LIGHT_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_PRE_ALARM_LIGHT_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="light", multiple=True)
                 ) if EntitySelector else list,
                 vol.Required(
                     CONF_PRE_ALARM_LIGHT_START_BRIGHTNESS,
-                    default=int(
-                        self._options.get(
-                            CONF_PRE_ALARM_LIGHT_START_BRIGHTNESS,
-                            DEFAULT_PRE_ALARM_LIGHT_START_BRIGHTNESS,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_PRE_ALARM_LIGHT_START_BRIGHTNESS,
+                        DEFAULT_PRE_ALARM_LIGHT_START_BRIGHTNESS,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
                 vol.Required(
                     CONF_PRE_ALARM_LIGHT_END_BRIGHTNESS,
-                    default=int(
-                        self._options.get(
-                            CONF_PRE_ALARM_LIGHT_END_BRIGHTNESS,
-                            DEFAULT_PRE_ALARM_LIGHT_END_BRIGHTNESS,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_PRE_ALARM_LIGHT_END_BRIGHTNESS,
+                        DEFAULT_PRE_ALARM_LIGHT_END_BRIGHTNESS,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
                 vol.Optional(
                     CONF_PRE_ALARM_COVER_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_PRE_ALARM_COVER_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_PRE_ALARM_COVER_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="cover", multiple=True)
                 ) if EntitySelector else list,
                 vol.Required(
                     CONF_PRE_ALARM_COVER_POSITION,
-                    default=int(
-                        self._options.get(
-                            CONF_PRE_ALARM_COVER_POSITION,
-                            DEFAULT_PRE_ALARM_COVER_POSITION,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_PRE_ALARM_COVER_POSITION,
+                        DEFAULT_PRE_ALARM_COVER_POSITION,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
                 vol.Optional(
@@ -603,42 +618,40 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
             {
                 vol.Optional(
                     CONF_MAIN_MEDIA_PLAYER_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_MAIN_MEDIA_PLAYER_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_MAIN_MEDIA_PLAYER_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="media_player", multiple=True)
                 ) if EntitySelector else list,
                 vol.Optional(
                     CONF_MAIN_AUDIO_CONTENT_ID,
-                    description={"suggested_value": self._options.get(CONF_MAIN_AUDIO_CONTENT_ID, "")},
+                    description={"suggested_value": self._options.get(CONF_MAIN_AUDIO_CONTENT_ID) or ""},
                 ): str,
                 vol.Required(
                     CONF_MAIN_AUDIO_FADE_IN,
-                    default=self._options.get(
-                        CONF_MAIN_AUDIO_FADE_IN, DEFAULT_MAIN_AUDIO_FADE_IN
+                    default=_opt_bool(
+                        self._options, CONF_MAIN_AUDIO_FADE_IN, DEFAULT_MAIN_AUDIO_FADE_IN
                     ),
                 ): bool,
                 vol.Required(
                     CONF_MAIN_AUDIO_FADE_DURATION,
-                    default=int(
-                        self._options.get(
-                            CONF_MAIN_AUDIO_FADE_DURATION,
-                            DEFAULT_MAIN_AUDIO_FADE_DURATION,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_MAIN_AUDIO_FADE_DURATION,
+                        DEFAULT_MAIN_AUDIO_FADE_DURATION,
                     ),
                 ): vol.Coerce(int),
                 vol.Required(
                     CONF_MAIN_AUDIO_TARGET_VOLUME,
-                    default=float(
-                        self._options.get(
-                            CONF_MAIN_AUDIO_TARGET_VOLUME,
-                            DEFAULT_MAIN_AUDIO_TARGET_VOLUME,
-                        )
+                    default=_opt_float(
+                        self._options,
+                        CONF_MAIN_AUDIO_TARGET_VOLUME,
+                        DEFAULT_MAIN_AUDIO_TARGET_VOLUME,
                     ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.05, max=1.0)),
                 vol.Required(
                     CONF_MAIN_TTS_ENABLED,
-                    default=self._options.get(
-                        CONF_MAIN_TTS_ENABLED, DEFAULT_MAIN_TTS_ENABLED
+                    default=_opt_bool(
+                        self._options, CONF_MAIN_TTS_ENABLED, DEFAULT_MAIN_TTS_ENABLED
                     ),
                 ): bool,
                 vol.Optional(
@@ -649,25 +662,19 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_MAIN_TTS_VOLUME,
-                    default=float(
-                        self._options.get(
-                            CONF_MAIN_TTS_VOLUME, DEFAULT_MAIN_TTS_VOLUME
-                        )
+                    default=_opt_float(
+                        self._options, CONF_MAIN_TTS_VOLUME, DEFAULT_MAIN_TTS_VOLUME
                     ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.05, max=1.0)),
                 vol.Required(
                     CONF_MAIN_TTS_DELAY,
-                    default=int(
-                        self._options.get(
-                            CONF_MAIN_TTS_DELAY, DEFAULT_MAIN_TTS_DELAY
-                        )
+                    default=_opt_int(
+                        self._options, CONF_MAIN_TTS_DELAY, DEFAULT_MAIN_TTS_DELAY
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=300)),
                 vol.Required(
                     CONF_MAIN_TTS_MESSAGE,
-                    default=self._options.get(
-                        CONF_MAIN_TTS_MESSAGE, default_tts
-                    ),
+                    default=self._options.get(CONF_MAIN_TTS_MESSAGE) or default_tts,
                 ): str,
                 vol.Optional(
                     CONF_MAIN_SCRIPT_ENTITY,
@@ -693,63 +700,56 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
             {
                 vol.Required(
                     CONF_ESCALATION_ENABLED,
-                    default=self._options.get(
-                        CONF_ESCALATION_ENABLED, DEFAULT_ESCALATION_ENABLED
+                    default=_opt_bool(
+                        self._options, CONF_ESCALATION_ENABLED, DEFAULT_ESCALATION_ENABLED
                     ),
                 ): bool,
                 vol.Required(
                     CONF_ESCALATION_DELAY,
-                    default=int(
-                        self._options.get(
-                            CONF_ESCALATION_DELAY, DEFAULT_ESCALATION_DELAY
-                        )
+                    default=_opt_int(
+                        self._options, CONF_ESCALATION_DELAY, DEFAULT_ESCALATION_DELAY
                     ),
                 ): vol.Coerce(int),
                 vol.Required(
                     CONF_ESCALATION_VOLUME,
-                    default=float(
-                        self._options.get(
-                            CONF_ESCALATION_VOLUME, DEFAULT_ESCALATION_VOLUME
-                        )
+                    default=_opt_float(
+                        self._options, CONF_ESCALATION_VOLUME, DEFAULT_ESCALATION_VOLUME
                     ),
                 ): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1.0)),
                 vol.Required(
                     CONF_ESCALATION_VOLUME_FADE_DURATION,
-                    default=int(
-                        self._options.get(
-                            CONF_ESCALATION_VOLUME_FADE_DURATION,
-                            DEFAULT_ESCALATION_VOLUME_FADE_DURATION,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_ESCALATION_VOLUME_FADE_DURATION,
+                        DEFAULT_ESCALATION_VOLUME_FADE_DURATION,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=120)),
                 vol.Optional(
                     CONF_ESCALATION_LIGHT_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_ESCALATION_LIGHT_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_ESCALATION_LIGHT_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="light", multiple=True)
                 ) if EntitySelector else list,
                 vol.Required(
                     CONF_ESCALATION_LIGHT_BRIGHTNESS,
-                    default=int(
-                        self._options.get(
-                            CONF_ESCALATION_LIGHT_BRIGHTNESS,
-                            DEFAULT_ESCALATION_LIGHT_BRIGHTNESS,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_ESCALATION_LIGHT_BRIGHTNESS,
+                        DEFAULT_ESCALATION_LIGHT_BRIGHTNESS,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=10, max=100)),
                 vol.Optional(
                     CONF_ESCALATION_COVER_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_ESCALATION_COVER_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_ESCALATION_COVER_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="cover", multiple=True)
                 ) if EntitySelector else list,
                 vol.Required(
                     CONF_ESCALATION_COVER_POSITION,
-                    default=int(
-                        self._options.get(
-                            CONF_ESCALATION_COVER_POSITION,
-                            DEFAULT_ESCALATION_COVER_POSITION,
-                        )
+                    default=_opt_int(
+                        self._options,
+                        CONF_ESCALATION_COVER_POSITION,
+                        DEFAULT_ESCALATION_COVER_POSITION,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
                 vol.Optional(
@@ -776,16 +776,14 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
             {
                 vol.Required(
                     CONF_SNOOZE_DURATION,
-                    default=int(
-                        self._options.get(CONF_SNOOZE_DURATION, DEFAULT_SNOOZE_DURATION)
+                    default=_opt_int(
+                        self._options, CONF_SNOOZE_DURATION, DEFAULT_SNOOZE_DURATION
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
                 vol.Required(
                     CONF_MAX_SNOOZE_COUNT,
-                    default=int(
-                        self._options.get(
-                            CONF_MAX_SNOOZE_COUNT, DEFAULT_MAX_SNOOZE_COUNT
-                        )
+                    default=_opt_int(
+                        self._options, CONF_MAX_SNOOZE_COUNT, DEFAULT_MAX_SNOOZE_COUNT
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=10)),
                 vol.Optional(
@@ -796,7 +794,7 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Optional(
                     CONF_SNOOZE_BUTTON_EVENT,
-                    description={"suggested_value": self._options.get(CONF_SNOOZE_BUTTON_EVENT, "")},
+                    description={"suggested_value": self._options.get(CONF_SNOOZE_BUTTON_EVENT) or ""},
                 ): str,
                 vol.Optional(
                     CONF_DISMISS_BUTTON_ENTITY,
@@ -806,11 +804,11 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Optional(
                     CONF_DISMISS_BUTTON_EVENT,
-                    description={"suggested_value": self._options.get(CONF_DISMISS_BUTTON_EVENT, "")},
+                    description={"suggested_value": self._options.get(CONF_DISMISS_BUTTON_EVENT) or ""},
                 ): str,
                 vol.Optional(
                     CONF_DISMISS_MOTION_ENTITIES,
-                    description={"suggested_value": self._options.get(CONF_DISMISS_MOTION_ENTITIES, [])},
+                    description={"suggested_value": self._options.get(CONF_DISMISS_MOTION_ENTITIES) or []},
                 ): EntitySelector(
                     EntitySelectorConfig(domain="binary_sensor", multiple=True)
                 ) if EntitySelector else list,
@@ -822,11 +820,10 @@ class SmartWakeOptionsFlowHandler(config_entries.OptionsFlow):
                 ) if EntitySelector else str,
                 vol.Required(
                     CONF_DISMISS_POWER_THRESHOLD,
-                    default=float(
-                        self._options.get(
-                            CONF_DISMISS_POWER_THRESHOLD,
-                            DEFAULT_DISMISS_POWER_THRESHOLD,
-                        )
+                    default=_opt_float(
+                        self._options,
+                        CONF_DISMISS_POWER_THRESHOLD,
+                        DEFAULT_DISMISS_POWER_THRESHOLD,
                     ),
                 ): vol.Coerce(float),
                 vol.Optional(
