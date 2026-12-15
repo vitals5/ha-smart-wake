@@ -30,7 +30,7 @@ INTENT_SNOOZE = "SmartWakeSnooze"
 INTENT_DISMISS = "SmartWakeDismiss"
 
 
-def async_setup_intents(hass: HomeAssistant) -> None:
+async def async_setup_intents(hass: HomeAssistant) -> None:
     """Register custom intents for Home Assistant Assist."""
     if not hasattr(intent, "async_register"):
         return

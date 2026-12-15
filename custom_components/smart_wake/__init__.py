@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 from typing import Any
 
 try:
@@ -28,7 +29,6 @@ from .const import (
     VERSION,
 )
 from .coordinator import SmartWakeAlarm
-from .intent import async_setup_intents
 from .services import async_register_services, async_unregister_services
 from .websocket import async_register_websocket_api
 
@@ -43,9 +43,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register_websocket_api(hass)
     async_register_services(hass)
 
-    # Register Voice Assist Intents & sync custom sentences to /config/custom_sentences/
-    async_setup_intents(hass)
-    _sync_custom_sentences(hass)
+    # Sync custom sentences to /config/custom_sentences/ via executor
+    # (Voice Assist intents are loaded automatically by HA via intent.py)
+    await hass.async_add_executor_job(_sync_custom_sentences, hass)
 
     # Register Static HTTP assets & custom sidebar panel
     await _async_setup_frontend(hass)
@@ -53,12 +53,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+def _files_differ(src_file: str, dest_file: str) -> bool:
+    """Return True when the destination file is missing or differs in content."""
+    if not os.path.isfile(dest_file):
+        return True
+    with open(src_file, "rb") as f_src, open(dest_file, "rb") as f_dst:
+        return f_src.read() != f_dst.read()
+
+
 def _sync_custom_sentences(hass: HomeAssistant) -> None:
     """Ensure custom sentence files are copied to /config/custom_sentences/<lang>/ so Assist loads them."""
     try:
         if not hasattr(hass, "config") or not hasattr(hass.config, "path"):
             return
-        import shutil
         src_base = os.path.join(os.path.dirname(__file__), "custom_sentences")
         if not os.path.isdir(src_base):
             return
@@ -68,6 +75,8 @@ def _sync_custom_sentences(hass: HomeAssistant) -> None:
                 continue
             dest_dir = hass.config.path("custom_sentences", lang)
             dest_file = os.path.join(dest_dir, "smart_wake.yaml")
+            if not _files_differ(src_file, dest_file):
+                continue
             os.makedirs(dest_dir, exist_ok=True)
             shutil.copy2(src_file, dest_file)
             _LOGGER.debug("Synchronized Smart Wake custom sentences to %s", dest_file)
@@ -124,8 +133,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
+def _get_frontend_fs_info() -> tuple[bool, int | None]:
+    """Gather frontend and brand filesystem metadata in an executor thread."""
+    brand_exists = os.path.exists(BRAND_DIR)
+    panel_mtime: int | None = None
+    panel_file = os.path.join(FRONTEND_DIR, "smart-wake-panel.js")
+    try:
+        if os.path.exists(panel_file):
+            panel_mtime = int(os.path.getmtime(panel_file))
+    except OSError:
+        pass
+    return brand_exists, panel_mtime
+
+
 async def _async_setup_frontend(hass: HomeAssistant) -> None:
     """Register HTTP static path and custom sidebar panel."""
+    brand_exists, panel_mtime = await hass.async_add_executor_job(_get_frontend_fs_info)
+
     # 1. Register static path for frontend assets and brand files
     if hasattr(hass, "http"):
         if hasattr(hass.http, "async_register_static_paths"):
@@ -134,7 +158,7 @@ async def _async_setup_frontend(hass: HomeAssistant) -> None:
                 static_configs = [
                     StaticPathConfig(URL_BASE, FRONTEND_DIR, cache_headers=False)
                 ]
-                if os.path.exists(BRAND_DIR):
+                if brand_exists:
                     static_configs.append(StaticPathConfig(URL_BRAND, BRAND_DIR, cache_headers=False))
                 await hass.http.async_register_static_paths(static_configs)
             except Exception as err:
@@ -142,18 +166,12 @@ async def _async_setup_frontend(hass: HomeAssistant) -> None:
         elif hasattr(hass.http, "register_static_path"):
             try:
                 hass.http.register_static_path(URL_BASE, FRONTEND_DIR, cache_headers=False)
-                if os.path.exists(BRAND_DIR):
+                if brand_exists:
                     hass.http.register_static_path(URL_BRAND, BRAND_DIR, cache_headers=False)
             except Exception as err:
                 _LOGGER.debug("register_static_path error: %s", err)
 
-    version_str = VERSION
-    try:
-        panel_file = os.path.join(FRONTEND_DIR, "smart-wake-panel.js")
-        if os.path.exists(panel_file):
-            version_str = f"{version_str}.{int(os.path.getmtime(panel_file))}"
-    except Exception:
-        pass
+    version_str = f"{VERSION}.{panel_mtime}" if panel_mtime is not None else VERSION
 
     panel_url = f"{URL_BASE}/smart-wake-panel.js?v={version_str}"
 

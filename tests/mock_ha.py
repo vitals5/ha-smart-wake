@@ -72,6 +72,9 @@ class MockHomeAssistant:
         self.config_entries.flow.async_init = AsyncMock(return_value={"type": "create_entry"})
         self.loop = MagicMock()
         self.is_running = True
+        self.async_add_executor_job = AsyncMock(
+            side_effect=lambda target, *args: target(*args)
+        )
 
     def async_create_task(self, coro):
         import asyncio

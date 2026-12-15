@@ -1,14 +1,22 @@
 """Unit tests for Smart Wake Voice Assist intents."""
 from __future__ import annotations
 
+import inspect
 import unittest
 from unittest.mock import MagicMock
 
-from tests.mock_ha import MockHomeAssistant, MockIntentObj
+from tests.mock_ha import MockHomeAssistant, MockIntentObj, intent_mock
 
-from custom_components.smart_wake.const import DOMAIN, STATUS_RINGING
+from custom_components.smart_wake.const import (
+    DOMAIN,
+    STATUS_RINGING,
+)
 from custom_components.smart_wake.coordinator import SmartWakeAlarm
 from custom_components.smart_wake.intent import (
+    INTENT_DISMISS,
+    INTENT_SET_STATUS,
+    INTENT_SET_TIME,
+    INTENT_SNOOZE,
     SmartWakeDismissHandler,
     SmartWakeSetStatusHandler,
     SmartWakeSetTimeHandler,
@@ -285,6 +293,22 @@ class TestSmartWakeIntents(unittest.IsolatedAsyncioTestCase):
         )
         res_dismiss = await dismiss_handler.async_handle(intent_dismiss)
         self.assertIn("Good morning!", res_dismiss.speech)
+
+    async def test_async_setup_intents_is_coroutine_and_registers_all_handlers(self) -> None:
+        """Ensure async_setup_intents is an async coroutine and registers all 4 intent handlers."""
+        self.assertTrue(inspect.iscoroutinefunction(async_setup_intents))
+        intent_mock.async_register.reset_mock()
+
+        await async_setup_intents(self.hass)
+
+        self.assertEqual(intent_mock.async_register.call_count, 4)
+        registered_types = [
+            call.args[1].intent_type for call in intent_mock.async_register.call_args_list
+        ]
+        self.assertEqual(
+            registered_types,
+            [INTENT_SET_TIME, INTENT_SET_STATUS, INTENT_SNOOZE, INTENT_DISMISS],
+        )
 
     def test_custom_sentences_do_not_have_optional_alarm_nouns(self) -> None:
         """Ensure that sentence YAMLs do not mark alarm nouns as optional, which would hijack regular device commands."""
