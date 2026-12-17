@@ -6,11 +6,11 @@
 <p align="center"><b>Smart Alarm Clock for Home Assistant with Dynamic Conditions, Multi-Phase Wakeup, Anti-Cheat Dismissal & Custom Side Panel Dashboard</b></p>
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=vitals5&repository=ha-smart-wake&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store."></a>
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=vitals5&repository=ha-smart-wake&category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Open your Home Assistant instance and open a repository in the Marketplace."></a>
 </p>
 
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS Custom"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/HA%20Marketplace-Custom-18bcf2.svg" alt="Home Assistant Marketplace"></a>
   <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-2024.1.0%2B-blue.svg" alt="Home Assistant"></a>
   <a href="https://github.com/vitals5/ha-smart-wake/actions/workflows/validate.yml"><img src="https://github.com/vitals5/ha-smart-wake/actions/workflows/validate.yml/badge.svg" alt="Validate CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
@@ -207,13 +207,13 @@ Even if your Home Assistant instance and entity names are in one language (e.g.,
 
 ## Installation
 
-### Option 1: HACS 1-Click Installation (Recommended)
+### Option 1: Home Assistant Marketplace 1-Click Installation (Recommended)
 
-Click the button below to open Smart Wake directly in your Home Assistant Community Store (HACS):
+Click the button below to open Smart Wake directly in the built-in Home Assistant **Marketplace** (Home Assistant 2026.11+):
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vitals5&repository=ha-smart-wake&category=integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vitals5&repository=ha-smart-wake&category=integration)
 
-1. Click **Download** in HACS.
+1. Confirm adding the custom repository in the **Marketplace** *(if prompted, connect your GitHub account first)* and select **Install**.
 2. Restart Home Assistant.
 3. Click the button below or navigate to **Settings → Devices & Services → Add Integration** and select **Smart Wake**:
 
@@ -221,16 +221,19 @@ Click the button below to open Smart Wake directly in your Home Assistant Commun
 
 ---
 
-### Option 2: Manual HACS Setup
-1. Open **HACS** in Home Assistant.
-2. Click the top-right menu `⋮` → **Custom repositories**.
-3. Enter the repository URL:
+### Option 2: Manual Marketplace Setup (Add from link)
+1. Go to **Settings → Marketplace** in Home Assistant *(Home Assistant 2026.11+, administrator account required)*.
+2. In the upper-right corner, select **Add from link**.
+3. Under **GitHub link**, enter the repository URL (or `vitals5/ha-smart-wake`):
    ```text
    https://github.com/vitals5/ha-smart-wake
    ```
-4. Select category **Integration**.
-5. Click **Add**, then **Download**.
+4. Select **Add** *(if you haven't connected GitHub yet, the Marketplace will prompt you to do so; if prompted for **Type**, select **Integration** and select **Add** again)*.
+5. Open **Smart Wake** in the Marketplace list and select **Install**.
 6. Restart Home Assistant.
+7. Add your first alarm under **Settings → Devices & Services → Add Integration → Smart Wake**.
+
+> **Note (Home Assistant 2026.10 or earlier):** If you are running an older version of Home Assistant with legacy HACS, add `https://github.com/vitals5/ha-smart-wake` under **HACS → ⋮ → Custom repositories** (Category: **Integration**), download **Smart Wake**, and restart Home Assistant.
 
 ---
 
